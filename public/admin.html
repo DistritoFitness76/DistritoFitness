@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel – Distrito Fitness 76</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="eyebrow">Distrito Fitness 76</div>
+    <h1 style="font-size:clamp(2rem,9vw,3rem)">Panel</h1>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- acceso -->
+  <section id="login-view" class="hidden">
+    <div class="login">
+      <h2>Entrar</h2>
+      <label for="pw">Contraseña</label>
+      <input id="pw" type="password" autocomplete="current-password">
+      <div class="err" id="login-err" role="alert"></div>
+      <div style="margin-top:12px"><button type="button" class="cta" id="login-btn">Entrar</button></div>
+    </div>
+  </section>
+
+  <!-- panel -->
+  <div id="panel" class="hidden">
+    <div class="topnav" style="justify-content:space-between;gap:10px">
+      <div class="tabs" role="group" aria-label="Vista">
+        <button type="button" id="tab-list" aria-pressed="true">Reservas</button>
+        <button type="button" id="tab-att" aria-pressed="false">Clientes</button>
+        <button type="button" id="tab-agenda" aria-pressed="false">Agenda</button>
+      </div>
+      <button type="button" class="ghost" id="logout">Salir</button>
+    </div>
+
+    <section id="view-list">
+      <h2>Reservas</h2>
+      <div id="list"></div>
+    </section>
+
+    <section id="view-att" class="hidden">
+      <h2>Clientes</h2>
+      <div class="stats" id="stats"></div>
+      <h2>Ganancias por semana<small>Cada pago cuenta en la semana en que marcas “Pagado” en la pestaña Reservas.</small></h2>
+      <div id="earn"></div>
+      <h2>Base de clientes<small>Toca el título de una columna para ordenar.</small></h2>
+      <label for="p-search">Buscar</label>
+      <input id="p-search" type="search" placeholder="Nombre o teléfono" autocomplete="off">
+      <div class="row" style="margin:12px 0"><button type="button" class="ghost" id="p-copy">Copiar tabla para Excel</button></div>
+      <div class="grid-wrap" id="att-list"></div>
+    </section>
+
+    <section id="view-agenda" class="hidden">
+      <h2>Calendario de la semana<small>Las clases reservadas aparecen solas. Toca una hora libre para bloquearla, o una roja para liberarla.</small></h2>
+      <div class="legend">
+        <span><i class="sw"></i>Libre</span>
+        <span><i class="sw res"></i>Reservada por un cliente</span>
+        <span><i class="sw blk"></i>Bloqueada por ti</span>
+      </div>
+      <div class="calnav">
+        <button type="button" class="ghost" id="cal-prev">‹ Anterior</button>
+        <b id="cal-label"></b>
+        <button type="button" class="ghost" id="cal-next">Siguiente ›</button>
+      </div>
+      <div class="err" id="cal-err" role="alert"></div>
+      <div class="grid-wrap" id="a-weekly"></div>
+      <div class="hint" style="margin-top:12px">Para liberar una hora reservada por un cliente, cancela su reserva en la pestaña Reservas.</div>
+    </section>
+  </div>
+</main>
+
+<script src="/common.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>
