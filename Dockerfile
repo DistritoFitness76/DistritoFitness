@@ -1,8 +1,9 @@
 # --- compilación ---
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-COPY .npmrc package.json package-lock.json ./
-RUN npm ci --omit=dev
+COPY package.json package-lock.json ./
+# --ignore-scripts: la librería de base de datos ya trae sus binarios, no hay que compilar nada
+RUN npm ci --omit=dev --ignore-scripts
 
 # --- imagen final ---
 FROM node:22-bookworm-slim

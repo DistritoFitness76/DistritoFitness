@@ -93,7 +93,7 @@ Any small Linux VPS (1 vCPU / 1 GB RAM is plenty) with Docker installed.
 
 ### Option C — Plain Node on a VPS (no Docker)
 
-Install Node 22, copy the folder, `npm ci --omit=dev` (the included `.npmrc` skips the unnecessary compile step), create a `systemd` service that runs `node server.js` with the environment variables above, and put Nginx or Caddy in front for HTTPS (proxy to `127.0.0.1:3000`).
+Install Node 22, copy the folder, `npm ci --omit=dev --ignore-scripts`, create a `systemd` service that runs `node server.js` with the environment variables above, and put Nginx or Caddy in front for HTTPS (proxy to `127.0.0.1:3000`).
 
 ---
 
