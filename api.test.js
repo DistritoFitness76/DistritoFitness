@@ -1,8 +1,8 @@
 "use strict";
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const R = require("../lib/rules");
-const { createApp } = require("../server");
+const R = require("./rules");
+const { createApp } = require("./server");
 
 // Miércoles 2 de diciembre de 2026, 12:00 hora de Ciudad de México.
 const NOW = new Date("2026-12-02T18:00:00Z");
@@ -190,6 +190,12 @@ test("un token no sirve para clases de otra persona", async () => {
 });
 
 // ---------- administración ----------
+test("la API nunca se guarda en caché y el panel informa desde cuándo hay datos", async () => {
+  const av = await api("/api/availability");
+  assert.equal(av.res.headers.get("cache-control"), "no-store");
+  assert.equal((await api("/api/admin/me")).data.storage, undefined);
+});
+
 test("el panel de administración exige contraseña", async () => {
   assert.equal((await api("/api/admin/bookings")).status, 401);
   assert.equal((await api("/api/admin/login", { method: "POST", body: { password: "mal" } })).status, 401);
@@ -200,7 +206,10 @@ test("el panel de administración exige contraseña", async () => {
   assert.match(flags, /HttpOnly/);
   assert.match(flags, /SameSite=Strict/);
   assert.equal((await api("/api/admin/bookings", { admin: true })).status, 200);
-  assert.equal((await api("/api/admin/me", { admin: true })).data.admin, true);
+  const me = (await api("/api/admin/me", { admin: true })).data;
+  assert.equal(me.admin, true);
+  assert.equal(typeof me.storage.createdAt, "number");
+  assert.equal(me.storage.warn, false);   // fuera de Render no hay aviso
   // una cookie alterada no sirve
   const tampered = cookie.replace(/.$/, (c) => (c === "a" ? "b" : "a"));
   const res = await fetch(base + "/api/admin/bookings", { headers: { Cookie: tampered } });

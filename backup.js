@@ -1,11 +1,11 @@
 // Copia segura de la base de datos (funciona aunque el servidor esté en uso).
-// Uso:  node scripts/backup.js [carpeta-destino]
+// Uso:  node backup.js [carpeta-destino]
 // Crea  <destino>/reservas-AAAA-MM-DD-HHMM.sqlite  y conserva las últimas 30 copias.
 const path = require("path");
 const fs = require("fs");
 const Database = require("better-sqlite3");
 
-const dataDir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
+const dataDir = process.env.DATA_DIR || path.join(__dirname, "data");
 const src = path.join(dataDir, "reservas.sqlite");
 const outDir = process.argv[2] || path.join(dataDir, "backups");
 if (!fs.existsSync(src)) { console.error("No encuentro la base de datos en " + src); process.exit(1); }

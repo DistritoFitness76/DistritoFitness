@@ -32,6 +32,7 @@
 
   <!-- panel -->
   <div id="panel" class="hidden">
+    <div id="storage-note"></div>
     <div class="topnav" style="justify-content:space-between;gap:10px">
       <div class="tabs" role="group" aria-label="Vista">
         <button type="button" id="tab-list" aria-pressed="true">Reservas</button>
@@ -70,9 +71,10 @@
         <b id="cal-label"></b>
         <button type="button" class="ghost" id="cal-next">Siguiente ›</button>
       </div>
+      <div class="ok" id="cal-ok" role="status"></div>
       <div class="err" id="cal-err" role="alert"></div>
       <div class="grid-wrap" id="a-weekly"></div>
-      <div class="hint" style="margin-top:12px">Para liberar una hora reservada por un cliente, cancela su reserva en la pestaña Reservas.</div>
+      <div class="hint" style="margin-top:12px">El botón <b>Bloquear / Liberar</b> de cada día bloquea o libera el día completo. Para liberar una hora reservada por un cliente, cancela su reserva en la pestaña Reservas.</div>
     </section>
   </div>
 </main>

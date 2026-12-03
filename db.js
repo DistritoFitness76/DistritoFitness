@@ -41,12 +41,17 @@ function openDb(file) {
     CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_slot ON sessions(date, time) WHERE active = 1;
     CREATE INDEX IF NOT EXISTS idx_sessions_booking ON sessions(booking_id);
     CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings(phone_key);
+    CREATE TABLE IF NOT EXISTS meta (
+      key   TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS blocks (
       date TEXT NOT NULL,
       time TEXT NOT NULL,
       PRIMARY KEY (date, time)
     );
   `);
+  db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('created_at', ?)").run(String(Date.now()));
   return db;
 }
 module.exports = { openDb };

@@ -3,14 +3,32 @@
   const { $, h, money, range, dow, addDays, mondayOf, dayShort, dayLabel, DOW_SHORT, hhmm, startLabel, timeLabel, api, chip, copyText } = DF;
 
   let cfg, bookings = [], summary = null, cal = { booked: [], blocked: [] }, calWeek = null, busy = new Set();
-  let view = "list", reschedOpen = false;
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } }
+  };
+  const savedView = store.get("df76_admin_view");
+  let view = ["list", "att", "agenda"].includes(savedView) ? savedView : "list", reschedOpen = false;
   let peopleFilter = "", clientSort = { key: "name", dir: 1 };
 
   // ---------- acceso ----------
   async function showLogin() { $("panel").classList.add("hidden"); $("login-view").classList.remove("hidden"); $("pw").focus(); }
+  function renderStorage(st) {
+    const box = $("storage-note"); box.replaceChildren();
+    if (!st) return;
+    if (st.warn) {
+      box.append(h("div", { class: "warn", style: "margin:12px 0" },
+        h("b", {}, "⚠️ Tus datos no están en un disco permanente. "),
+        "Cuando el servidor se reinicie, se duerma o lo actualices, se borrarán las reservas y los bloqueos. En Render: Settings → Disks → Add Disk (Mount Path /var/data), y en Environment agrega DATA_DIR = /var/data."));
+    }
+    box.append(h("div", { class: "hint", style: "margin:8px 0 0" },
+      "Datos guardados desde: " + new Date(st.createdAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) +
+      " · Si esta fecha cambia sola, el servidor está borrando los datos."));
+  }
   async function showPanel() {
     $("login-view").classList.add("hidden"); $("panel").classList.remove("hidden");
-    await refresh();
+    api("/api/admin/me").then((m) => renderStorage(m.storage)).catch(() => {});
+    await setView(view);
   }
   async function doLogin() {
     $("login-err").textContent = "";
@@ -204,19 +222,30 @@
   $("p-search").addEventListener("input", (e) => { peopleFilter = e.target.value; renderClients(); });
 
   // ---------- Agenda ----------
+  const NOT_CONFIRMED = "No se pudo confirmar el cambio en el servidor. Recarga la página e inténtalo otra vez.";
   async function setBlock(date, time, block) {
-    $("cal-err").textContent = "";
-    try { await call("/api/admin/blocks", { method: "POST", body: { date, time, block } }); await refresh(); }
-    catch (e) { $("cal-err").textContent = e.message; }
+    $("cal-err").textContent = ""; $("cal-ok").textContent = "";
+    try {
+      await call("/api/admin/blocks", { method: "POST", body: { date, time, block } });
+      await refresh();   // vuelve a leer del servidor
+      const saved = cal.blocked.some((r) => r.date === date && r.time === time);
+      if (saved === block) $("cal-ok").textContent = (block ? "Bloqueado y guardado: " : "Liberado: ") + dayShort(date) + ", " + startLabel(time);
+      else $("cal-err").textContent = NOT_CONFIRMED;
+    } catch (e) { $("cal-err").textContent = e.message; }
   }
   async function setDayBlock(date, block) {
-    $("cal-err").textContent = "";
-    try { await call("/api/admin/blocks/day", { method: "POST", body: { date, block } }); await refresh(); }
-    catch (e) { $("cal-err").textContent = e.message; }
+    $("cal-err").textContent = ""; $("cal-ok").textContent = "";
+    try {
+      await call("/api/admin/blocks/day", { method: "POST", body: { date, block } });
+      await refresh();
+      const any = cal.blocked.some((r) => r.date === date);
+      if (any === block) $("cal-ok").textContent = (block ? "Día bloqueado y guardado: " : "Día liberado: ") + dayShort(date);
+      else $("cal-err").textContent = NOT_CONFIRMED;
+    } catch (e) { $("cal-err").textContent = e.message; }
   }
   function renderCal() {
     const wrap = $("a-weekly"); wrap.replaceChildren();
-    $("cal-label").textContent = dayShort(calWeek) + " al " + dayShort(addDays(calWeek, 4));
+    $("cal-label").textContent = weekLabel(calWeek);
     const booked = {}, blocked = new Set();
     cal.booked.forEach((r) => { booked[r.date + " " + r.time] = r.name + (r.type === "trial" ? " (prueba)" : ""); });
     cal.blocked.forEach((r) => blocked.add(r.date + " " + r.time));
@@ -226,7 +255,7 @@
       const ds = addDays(calWeek, i), hours = cfg.hours[i + 1];
       const open = hours.filter((hr) => !booked[ds + " " + hhmm(hr)]);
       const allBlocked = open.length > 0 && open.every((hr) => blocked.has(ds + " " + hhmm(hr)));
-      const btn = h("button", { type: "button", class: "daybtn" }, allBlocked ? "Desbloquear día" : "Bloquear día");
+      const btn = h("button", { type: "button", class: "daybtn", "aria-label": (allBlocked ? "Desbloquear" : "Bloquear") + " todo el día" }, allBlocked ? "Liberar" : "Bloquear");
       btn.disabled = ds < cfg.today || !open.length;
       btn.addEventListener("click", () => setDayBlock(ds, !allBlocked));
       head.append(h("th", {}, DOW_SHORT[(i + 1) % 7] + " " + Number(ds.slice(8)), h("br"), btn));
@@ -234,7 +263,7 @@
     tbl.append(head);
     range(7, 19).forEach((hr) => {
       const t = hhmm(hr);
-      const tr = h("tr", {}, h("td", { style: "font-weight:600;font-size:.85rem;white-space:nowrap;padding-right:6px" }, startLabel(t)));
+      const tr = h("tr", {}, h("td", { style: "font-weight:600;font-size:.78rem;white-space:nowrap;padding-right:4px" }, startLabel(t).replace(":00", "")));
       for (let i = 0; i < 5; i++) {
         const ds = addDays(calWeek, i), k = ds + " " + t;
         const valid = cfg.hours[i + 1].includes(hr);
@@ -253,12 +282,21 @@
     });
     wrap.append(tbl);
   }
-  $("cal-prev").addEventListener("click", async () => { calWeek = addDays(calWeek, -7); await refresh(); });
-  $("cal-next").addEventListener("click", async () => { calWeek = addDays(calWeek, 7); await refresh(); });
+  function weekLabel(mon) {
+    const a = mon, b = addDays(mon, 4);
+    const f = (s, o) => new Date(s + "T00:00:00Z").toLocaleDateString("es-MX", { ...o, timeZone: "UTC" });
+    const sameMonth = a.slice(0, 7) === b.slice(0, 7);
+    return sameMonth ? Number(a.slice(8)) + " – " + Number(b.slice(8)) + " de " + f(a, { month: "long" })
+                     : f(a, { day: "numeric", month: "short" }) + " – " + f(b, { day: "numeric", month: "short" });
+  }
+  async function goWeek(w) { calWeek = w; store.set("df76_admin_week", w); await refresh(); }
+  $("cal-prev").addEventListener("click", () => goWeek(addDays(calWeek, -7)));
+  $("cal-next").addEventListener("click", () => goWeek(addDays(calWeek, 7)));
 
   // ---------- pestañas ----------
   async function setView(v) {
     view = v;
+    store.set("df76_admin_view", v);
     $("view-list").classList.toggle("hidden", v !== "list");
     $("view-att").classList.toggle("hidden", v !== "att");
     $("view-agenda").classList.toggle("hidden", v !== "agenda");
@@ -273,6 +311,9 @@
   // ---------- inicio ----------
   cfg = await api("/api/config");
   calWeek = mondayOf(cfg.today);
+  if (dow(cfg.today) === 0 || dow(cfg.today) === 6) calWeek = addDays(calWeek, 7);   // sábado o domingo: empieza en la próxima semana
+  const savedWeek = store.get("df76_admin_week");
+  if (savedWeek && /^\d{4}-\d{2}-\d{2}$/.test(savedWeek) && dow(savedWeek) === 1 && savedWeek >= calWeek) calWeek = savedWeek;
   const me = await api("/api/admin/me");
   if (me.admin) await showPanel(); else showLogin();
 })();

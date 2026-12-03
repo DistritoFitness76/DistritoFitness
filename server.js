@@ -3,7 +3,7 @@ const express = require("express");
 const path = require("path");
 const crypto = require("crypto");
 const { openDb } = require("./db");
-const R = require("./lib/rules");
+const R = require("./rules");
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -86,6 +86,8 @@ function createApp({ dbPath, adminPassword, secret, rateLimit = true }) {
     next();
   });
   app.use(express.json({ limit: "20kb" }));
+  // Nunca guardar en caché las respuestas de la API (que el navegador siempre pida datos frescos).
+  app.use("/api", (req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 
   // ---------- público ----------
   app.get("/healthz", (req, res) => res.json({ ok: true }));
@@ -239,7 +241,21 @@ function createApp({ dbPath, adminPassword, secret, rateLimit = true }) {
     res.append("Set-Cookie", "df_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
     res.json({ ok: true });
   });
-  app.get("/api/admin/me", (req, res) => res.json({ admin: isAdmin(req) }));
+  // Dónde se están guardando los datos y desde cuándo. Sirve para detectar si el servidor los está borrando.
+  const startedAt = Date.now();
+  function storageInfo() {
+    const meta = db.prepare("SELECT value FROM meta WHERE key = 'created_at'").get();
+    const first = db.prepare("SELECT MIN(created_at) AS m FROM bookings").get().m;
+    const createdAt = Math.min(Number(meta.value), first || Infinity);
+    const dir = process.env.DATA_DIR || "";
+    const onRender = process.env.RENDER === "true";
+    const permanent = /^\/var\/data(\/|$)/.test(dir) || process.env.PERSISTENT_STORAGE === "1";
+    return { startedAt, createdAt, warn: onRender && !permanent };
+  }
+  app.get("/api/admin/me", (req, res) => {
+    const admin = isAdmin(req);
+    res.json(admin ? { admin, storage: storageInfo() } : { admin });
+  });
 
   function loadBookings() {
     const sessions = {};
@@ -348,9 +364,12 @@ function createApp({ dbPath, adminPassword, secret, rateLimit = true }) {
   });
 
   // ---------- páginas ----------
-  const pub = path.join(__dirname, "public");
-  app.get("/admin", (req, res) => res.sendFile(path.join(pub, "admin.html")));
-  app.use(express.static(pub, { index: "index.html", maxAge: "5m" }));
+  // Solo estos archivos se publican (los demás, como server.js o la base de datos, nunca se envían).
+  const PAGES = new Set(["index.html", "admin.html", "style.css", "common.js", "client.js", "admin.js"]);
+  const sendPage = (name) => (req, res) => res.sendFile(path.join(__dirname, name), { maxAge: "5m" });
+  app.get("/", sendPage("index.html"));
+  app.get("/admin", sendPage("admin.html"));
+  app.get("/:file", (req, res, next) => (PAGES.has(req.params.file) ? sendPage(req.params.file)(req, res) : next()));
 
   app.use("/api", (req, res) => res.status(404).json({ error: "No encontrado." }));
   // eslint-disable-next-line no-unused-vars

@@ -2,6 +2,7 @@
 (async function () {
   const { $, h, money, range, dow, addDays, mondayOf, dayShort, dayLabel, hhmm, startLabel, timeLabel, api, chip, copyText } = DF;
   const TOKENS_KEY = "df76_tokens";
+  const ADDRESS = "Calle Fresno 76 int 101, Santa María la Ribera";
   const POLICY = "Si necesitas reagendar hazlo con 24 hrs de anticipación para modificar tu día y horario, de lo contrario se perderá la clase.";
 
   let cfg, busy = new Set();
@@ -197,7 +198,7 @@
     lines.push(b.name + " · " + b.phone + " · " + b.age + " años", "");
     b.sessions.forEach((s) => lines.push("- " + dayShort(s.date) + ", " + timeLabel(s.time)));
     if (b.notes) lines.push("", "Notas: " + b.notes);
-    lines.push("", "Pago: solo efectivo o transferencia.", POLICY);
+    lines.push("", "Dirección: " + ADDRESS, "", "Pago: solo efectivo o transferencia.", POLICY);
     return lines.join("\n");
   }
   function showDone(r) {
@@ -205,6 +206,7 @@
     box.append(
       h("h2", {}, "Reserva registrada"),
       h("p", {}, "Quedó apartado tu horario. Paga en efectivo o por transferencia y te contactaremos para confirmar los detalles."),
+      h("div", { class: "preview", style: "margin:10px 0" }, h("b", {}, "Te esperamos en"), h("div", {}, ADDRESS)),
       h("pre", {}, summaryText(r.booking)),
       h("p", { class: "hint" }, "Para reagendar desde otro teléfono, guarda este código de reserva:"),
       h("div", { class: "codebox" }, r.manageToken)
@@ -219,6 +221,7 @@
     row.append(cp, see, again);
     box.append(row);
     box.classList.remove("hidden");
+    $("bar").classList.add("hidden");
     box.scrollIntoView({ block: "start" });
   }
 

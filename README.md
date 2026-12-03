@@ -15,15 +15,15 @@ One Node.js process serves both the site and the API, and stores everything in o
 ```
 server.js            Express server + REST API + all booking rules (enforced server-side)
 db.js                SQLite schema (better-sqlite3)
-lib/rules.js         Plans, prices, opening hours, discount, reschedule limits  <- edit prices/hours here
-public/              The two web pages (plain HTML/CSS/JS, no build step)
-  index.html client.js     client booking site
-  admin.html admin.js      owner panel
-  common.js style.css
-scripts/backup.js    Safe database backup
-test/api.test.js     20 automated tests of the rules and API
+rules.js             Plans, prices, opening hours, discount, reschedule limits  <- edit prices/hours here
+index.html client.js     client booking site
+admin.html admin.js      owner panel
+common.js style.css      shared by both pages
+backup.js            Safe database backup
+api.test.js          20 automated tests of the rules and API
 Dockerfile, docker-compose.yml, Caddyfile, render.yaml, .env.example
 ```
+(All files sit in one flat folder on purpose, so the project can be uploaded to GitHub by drag-and-drop.)
 
 **Requirements:** Node.js **22 or newer** (required by the SQLite library), and a disk that survives restarts (see "Important" below). The SQLite library ships prebuilt binaries for Linux (x64/arm64, glibc and musl), macOS and Windows, so no compiler is needed; `.npmrc` sets `ignore-scripts=true` so `npm ci` never tries to compile it.
 
@@ -103,13 +103,13 @@ All data is in `$DATA_DIR/reservas.sqlite`. Create a safe copy at any time, even
 
 ```bash
 npm run backup                         # writes to $DATA_DIR/backups, keeps the last 30
-node scripts/backup.js /some/folder    # or choose a folder
+node backup.js /some/folder    # or choose a folder
 ```
 
 Schedule it daily, and copy the backups **off the server** (another machine or cloud storage). Example crontab line (Docker, option B):
 
 ```
-0 3 * * * cd /opt/distrito-fitness-76 && docker compose exec -T app node scripts/backup.js /data/backups
+0 3 * * * cd /opt/distrito-fitness-76 && docker compose exec -T app node backup.js /data/backups
 ```
 
 To restore: stop the app, replace `reservas.sqlite` (and delete `reservas.sqlite-wal` / `-shm` if present) with a backup copy, start the app.
@@ -118,7 +118,7 @@ To restore: stop the app, replace `reservas.sqlite` (and delete `reservas.sqlite
 
 ## 6. Changing prices, hours and rules
 
-Everything numeric lives in **`lib/rules.js`**. The pages read it from `/api/config`, so changing it there updates the site and the server rules together:
+Everything numeric lives in **`rules.js`**. The pages read it from `/api/config`, so changing it there updates the site and the server rules together:
 
 - `PLANS` — plan names, classes per week, monthly price, price per class.
 - `WEEKLY_CLASS_PRICE` (350), `SINGLE_PRICE` (350).
@@ -126,7 +126,7 @@ Everything numeric lives in **`lib/rules.js`**. The pages read it from `/api/con
 - `HOURS` — start hours per weekday (1 = Monday … 5 = Friday). A class lasts 50 minutes, so a class starting at 19:00 ends 19:50.
 - `RESCHEDULE_MIN_HOURS` (24), `SINGLE_RESCHEDULE_DAYS` (28), `MAX_START_WEEKS`, `MAX_BOOKING_DAYS`.
 
-A few texts are written directly in `public/index.html` and must be edited by hand if the numbers change: the hours chips under the headline (“Lun a jue · 7 am a 8 pm”, “Viernes · 7 am a 1 pm”), the policy banner, and the age hint (“más de 60 años… 10%”). The same hours text also appears in `public/client.js` (Friday hint) — search for “7 am a 1 pm”. Restart the server after editing `lib/rules.js`.
+A few texts are written directly in `index.html` and must be edited by hand if the numbers change: the hours chips under the headline (“Lun a jue · 7 am a 8 pm”, “Viernes · 7 am a 1 pm”), the policy banner, and the age hint (“más de 60 años… 10%”). The same hours text also appears in `client.js` (Friday hint) — search for “7 am a 1 pm”. Restart the server after editing `rules.js`.
 
 ---
 
@@ -182,4 +182,3 @@ Database tables: `bookings`, `sessions` (one row per class), `blocks`.
 - One shared admin password and no audit log.
 - The 24‑hour rule is enforced for clients. There is no automatic charge when a class is lost; the owner decides.
 - The Dockerfile and `render.yaml` were written carefully but could not be built in the environment where this project was created; the Node app, API and both web pages were tested there (20 automated API tests plus a scripted run through both pages). Run `docker compose up -d --build` once on the target server and check `/healthz` before announcing the site.
- 

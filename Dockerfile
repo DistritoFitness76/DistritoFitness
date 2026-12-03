@@ -12,10 +12,8 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data
 COPY --from=build /app/node_modules ./node_modules
-COPY package.json server.js db.js ./
-COPY lib ./lib
-COPY public ./public
-COPY scripts ./scripts
+COPY package.json server.js db.js rules.js backup.js ./
+COPY index.html admin.html style.css common.js client.js admin.js ./
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
 VOLUME ["/data"]
