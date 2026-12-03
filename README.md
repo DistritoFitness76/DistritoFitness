@@ -182,3 +182,4 @@ Database tables: `bookings`, `sessions` (one row per class), `blocks`.
 - One shared admin password and no audit log.
 - The 24‑hour rule is enforced for clients. There is no automatic charge when a class is lost; the owner decides.
 - The Dockerfile and `render.yaml` were written carefully but could not be built in the environment where this project was created; the Node app, API and both web pages were tested there (20 automated API tests plus a scripted run through both pages). Run `docker compose up -d --build` once on the target server and check `/healthz` before announcing the site.
+ 
