@@ -393,7 +393,14 @@ if (require.main === module) {
     process.exit(1);
   }
   const dataDir = process.env.DATA_DIR || path.join(__dirname, "data");
-  const app = createApp({ dbPath: path.join(dataDir, "reservas.sqlite"), adminPassword, secret: process.env.SESSION_SECRET });
+  let app;
+  try {
+    app = createApp({ dbPath: path.join(dataDir, "reservas.sqlite"), adminPassword, secret: process.env.SESSION_SECRET });
+  } catch (e) {
+    console.error("No pude abrir la base de datos en " + dataDir + ": " + e.message);
+    console.error("Si usas un disco de Render, revisa que el Mount Path del disco y la variable DATA_DIR sean iguales (por ejemplo /var/data).");
+    process.exit(1);
+  }
   const port = Number(process.env.PORT) || 3000;
   app.listen(port, () => console.log("Distrito Fitness 76 escuchando en el puerto " + port + " (zona horaria: " + R.TZ + ")"));
 }

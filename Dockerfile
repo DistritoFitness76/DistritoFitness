@@ -14,8 +14,9 @@ ENV NODE_ENV=production \
 COPY --from=build /app/node_modules ./node_modules
 COPY package.json server.js db.js rules.js backup.js ./
 COPY index.html admin.html style.css common.js client.js admin.js ./
-RUN mkdir -p /data && chown -R node:node /data /app
-USER node
+# Se ejecuta como administrador (root) a propósito: Render monta el disco permanente con permisos de root
+# y, si la app corriera como usuario normal, no podría escribir en él y se caería al arrancar.
+RUN mkdir -p /data
 VOLUME ["/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
