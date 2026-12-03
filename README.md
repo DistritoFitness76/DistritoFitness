@@ -6,7 +6,7 @@ A small web app so anyone (no account needed) can book private 50‑minute train
 - **Owner** (`/admin`): reservations, attendance, paid/unpaid, a client database with weekly earnings, and a calendar to block hours or whole days.
 - The UI is in Spanish. This README is for the developer who will host it.
 
-One Node.js process serves both the site and the API, and stores everything in one SQLite file. No external services are needed.
+One Node.js process serves both the site and the API. Data is stored in a SQLite‑compatible database through `@libsql/client`, in one of two places: **Turso** (a free hosted database; recommended, survives the web server sleeping or restarting) or a **local file** (needs a server with a persistent disk).
 
 ---
 
@@ -14,20 +14,26 @@ One Node.js process serves both the site and the API, and stores everything in o
 
 ```
 server.js            Express server + REST API + all booking rules (enforced server-side)
-db.js                SQLite schema (better-sqlite3)
+db.js                Database layer + schema (libSQL: Turso or local file)
 rules.js             Plans, prices, opening hours, discount, reschedule limits  <- edit prices/hours here
 index.html client.js     client booking site
 admin.html admin.js      owner panel
 common.js style.css      shared by both pages
-backup.js            Safe database backup
+backup.js            JSON export of all data (also downloadable from the admin panel)
 api.test.js          20 automated tests of the rules and API
 Dockerfile, docker-compose.yml, Caddyfile, render.yaml, .env.example
 ```
 (All files sit in one flat folder on purpose, so the project can be uploaded to GitHub by drag-and-drop.)
 
-**Requirements:** Node.js **22 or newer** (required by the SQLite library), and a disk that survives restarts (see "Important" below). The SQLite library ships prebuilt binaries for Linux (x64/arm64, glibc and musl), macOS and Windows, so no compiler is needed; `.npmrc` sets `ignore-scripts=true` so `npm ci` never tries to compile it.
+**Requirements:** Node.js **22 or newer**. The database client ships prebuilt binaries for Linux (x64/arm64), macOS and Windows, so no compiler is needed; `.npmrc` / `--ignore-scripts` keeps `npm ci` from trying to compile anything.
 
-> **Important:** the database is a single file (`reservas.sqlite`). Host it on a server with a **persistent disk/volume** and run **one instance only**. Platforms with ephemeral disks (free tiers, most "serverless" hosts) will lose every booking on each restart or deploy.
+> **Where the data lives (choose one):**
+>
+> **A) Turso, free (recommended for Render's free plan).** Create a database at turso.tech, then set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. The web server can sleep, restart or redeploy without losing anything. At the time of writing Turso's free plan needs no credit card and does not put databases to sleep; check their pricing page before relying on it, since plans can change.
+>
+> **B) Local file on a persistent disk.** Leave the Turso variables unset and point `DATA_DIR` at a persistent disk. Run **one instance only**. Without a persistent disk, a platform with an ephemeral filesystem (Render free, most serverless hosts) loses every booking whenever it restarts. The admin panel shows a yellow warning in that situation.
+>
+> **Render and non-root users (option B only):** Render mounts a new persistent disk owned by root, so the Dockerfile runs the app as root (no `USER` line). To harden, use an entrypoint that `chown`s `$DATA_DIR` and drops privileges (for example with `setpriv`).
 
 ---
 
@@ -52,7 +58,9 @@ Run the tests: `npm test` (should print `pass 20`).
 |---|---|---|---|
 | `ADMIN_PASSWORD` | **yes** | — | Password for `/admin`, at least 8 characters. The server refuses to start without it. Changing it signs everyone out. |
 | `BUSINESS_TZ` | recommended | `America/Mexico_City` | Time zone of the studio. Decides what "today" is and when "24 hours before the class" is. Use an IANA name. |
-| `DATA_DIR` | on servers | `./data` | Folder where `reservas.sqlite` is stored. Point it at the persistent disk. |
+| `TURSO_DATABASE_URL` | for Turso | — | `libsql://…` address of your Turso database. When set, data goes to Turso and `DATA_DIR` is ignored. |
+| `TURSO_AUTH_TOKEN` | for Turso | — | Access token for that database. |
+| `DATA_DIR` | for local file | `./data` | Folder where `reservas.sqlite` is stored. Must be a persistent disk on a server. |
 | `PORT` | no | `3000` | Port to listen on (most platforms set this for you). |
 | `TRUST_PROXY` | no | `1` | Number of proxies in front of the app (Render, Caddy, Nginx all count as 1). Set `0` only if the app is exposed directly. Needed so rate limiting sees real client IPs. |
 | `SESSION_SECRET` | no | derived from `ADMIN_PASSWORD` | Key used to sign the admin cookie. |
@@ -68,11 +76,11 @@ Pick **one**. Option A is the quickest; option B is the cheapest long‑term.
 1. Put this folder in a Git repository (GitHub/GitLab). `.gitignore` already excludes `node_modules`, `data` and `.env`.
 2. In Render: **New → Blueprint**, select the repo. It reads `render.yaml`.
 3. When asked, enter `ADMIN_PASSWORD`. Check `BUSINESS_TZ`.
-4. The blueprint creates a web service with a **1 GB persistent disk** mounted at `/var/data` (`DATA_DIR=/var/data`). Persistent disks require a paid plan; the `starter` plan is set in `render.yaml`.
+4. `render.yaml` creates a **free** web service. Enter `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` when asked (see option A above). A free service goes to sleep after inactivity, so the first visitor waits about a minute; the data is safe because it lives in Turso. If you prefer a local file instead, use a paid plan, add a disk at `/var/data` and set `DATA_DIR=/var/data`.
 5. Open the `https://…onrender.com` address. Test `/healthz`, then `/admin`.
 6. Custom domain: *Settings → Custom Domains*, add `reservas.yourdomain.com`, then create the DNS `CNAME` record Render shows you. HTTPS is automatic.
 
-Do not scale beyond one instance (SQLite is a single file).
+Run one instance. (With Turso you could scale out, but the booking rules assume a single small server.)
 
 The same pattern works on Railway or Fly.io: build with `npm ci --omit=dev`, start with `npm start`, attach a volume, and set `DATA_DIR` to the volume path.
 
@@ -99,20 +107,13 @@ Install Node 22, copy the folder, `npm ci --omit=dev --ignore-scripts`, create a
 
 ## 5. Backups (do this on day one)
 
-All data is in `$DATA_DIR/reservas.sqlite`. Create a safe copy at any time, even while the server is running:
+With Turso your data already lives outside the web server, but keep your own copies too.
 
-```bash
-npm run backup                         # writes to $DATA_DIR/backups, keeps the last 30
-node backup.js /some/folder    # or choose a folder
-```
+- **From the admin panel:** *Clientes → Descargar copia de seguridad* downloads one JSON file with every booking, class and block. Do it weekly.
+- **From a terminal:** `npm run backup` (uses Turso when the variables are set, otherwise the local file) writes `reservas-<date>.json` into `$DATA_DIR/backups` and keeps the last 30. `node backup.js /some/folder` picks another folder.
+- Schedule it if you like (cron/Task Scheduler) and store the files **off the server**.
 
-Schedule it daily, and copy the backups **off the server** (another machine or cloud storage). Example crontab line (Docker, option B):
-
-```
-0 3 * * * cd /opt/distrito-fitness-76 && docker compose exec -T app node backup.js /data/backups
-```
-
-To restore: stop the app, replace `reservas.sqlite` (and delete `reservas.sqlite-wal` / `-shm` if present) with a backup copy, start the app.
+The JSON file is a plain export for safekeeping and spreadsheets. To restore you would re‑insert the rows into the three tables (`bookings`, `sessions`, `blocks`); ask a developer, or use Turso's own point‑in‑time restore if your plan includes it.
 
 ---
 

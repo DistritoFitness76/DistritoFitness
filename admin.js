@@ -18,12 +18,13 @@
     if (!st) return;
     if (st.warn) {
       box.append(h("div", { class: "warn", style: "margin:12px 0" },
-        h("b", {}, "⚠️ Tus datos no están en un disco permanente. "),
-        "Cuando el servidor se reinicie, se duerma o lo actualices, se borrarán las reservas y los bloqueos. En Render: Settings → Disks → Add Disk (Mount Path /var/data), y en Environment agrega DATA_DIR = /var/data."));
+        h("b", {}, "⚠️ Tus datos no están en un lugar permanente. "),
+        "Se guardan dentro del servidor y se borrarán cuando se duerma, se reinicie o lo actualices. Solución gratis: conecta una base de datos Turso. En Render: Environment → agrega TURSO_DATABASE_URL y TURSO_AUTH_TOKEN."));
     }
+    const where = st.kind === "turso" ? "Datos guardados en Turso (base de datos externa), no se borran si el servidor se duerme." : "Datos guardados en el servidor.";
     box.append(h("div", { class: "hint", style: "margin:8px 0 0" },
-      "Datos guardados desde: " + new Date(st.createdAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) +
-      " · Si esta fecha cambia sola, el servidor está borrando los datos."));
+      where + " Desde: " + new Date(st.createdAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) +
+      " · Si esta fecha cambia sola, se están borrando los datos."));
   }
   async function showPanel() {
     $("login-view").classList.add("hidden"); $("panel").classList.remove("hidden");
@@ -219,6 +220,7 @@
       copyText($("p-copy"), lines.join("\n"));
     };
   }
+  $("export-btn").addEventListener("click", () => { window.location.href = "/api/admin/export"; });
   $("p-search").addEventListener("input", (e) => { peopleFilter = e.target.value; renderClients(); });
 
   // ---------- Agenda ----------

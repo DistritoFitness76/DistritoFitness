@@ -2,6 +2,9 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
 const R = require("./rules");
+const os = require("os");
+const path = require("path");
+const fs = require("fs");
 const { createApp } = require("./server");
 
 // Miércoles 2 de diciembre de 2026, 12:00 hora de Ciudad de México.
@@ -10,7 +13,11 @@ let server, base, cookie = "";
 
 before(async () => {
   R.setClock(() => NOW);
-  const app = createApp({ dbPath: ":memory:", adminPassword: "clave-de-prueba-123", rateLimit: false });
+  // Por defecto prueba con un archivo local. Con TEST_TURSO_URL prueba contra un servidor libSQL/Turso (HTTP).
+  const where = process.env.TEST_TURSO_URL
+    ? { tursoUrl: process.env.TEST_TURSO_URL }
+    : { file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "df76-")), "t.sqlite") };
+  const app = await createApp({ ...where, adminPassword: "clave-de-prueba-123", rateLimit: false });
   await new Promise((r) => { server = app.listen(0, r); });
   base = "http://127.0.0.1:" + server.address().port;
 });

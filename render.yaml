@@ -1,22 +1,20 @@
-# Despliegue en Render.com (Blueprint). Requiere un plan de pago para el disco persistente.
+# Despliegue en Render.com (Blueprint). Funciona con el plan gratis porque los datos viven en Turso (no en el disco del servidor).
 services:
   - type: web
     name: distrito-fitness-76
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci --omit=dev --ignore-scripts
     startCommand: npm start
     healthCheckPath: /healthz
     envVars:
       - key: ADMIN_PASSWORD
         sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       - key: BUSINESS_TZ
         value: America/Mexico_City
       - key: NODE_VERSION
         value: "22"
-      - key: DATA_DIR
-        value: /var/data
-    disk:
-      name: datos
-      mountPath: /var/data
-      sizeGB: 1

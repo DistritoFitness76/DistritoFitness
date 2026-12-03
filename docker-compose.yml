@@ -7,6 +7,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?define ADMIN_PASSWORD en el archivo .env}
       BUSINESS_TZ: ${BUSINESS_TZ:-America/Mexico_City}
       DATA_DIR: /data
+      # Opcional: guardar los datos en Turso en vez del disco local
+      TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:-}
+      TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
     volumes:
       - df76-data:/data
   caddy:
