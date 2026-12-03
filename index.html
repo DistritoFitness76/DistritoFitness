@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Distrito Fitness 76 – Reserva tu clase</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="eyebrow">Distrito Fitness 76</div>
+    <h1>Entrena <em>1 a 1</em>, a tu ritmo</h1>
+    <p>Entrenamiento personalizado: clases privadas de 50 minutos. Elige tu plan, reserva tu horario y listo.</p>
+    <div class="facts">
+      <span>Lun a jue · 7 am a 8 pm</span>
+      <span>Viernes · 7 am a 1 pm</span>
+      <span>Clases de 50 min</span>
+    </div>
+  </div>
+</header>
+<div class="pay" role="note">Solo aceptamos efectivo o transferencia.</div>
+<div class="policy" role="note">Si necesitas reagendar hazlo con 24 hrs de anticipación para modificar tu día y horario, de lo contrario se perderá la clase.</div>
+
+<main class="wrap">
+  <div class="topnav">
+    <div class="tabs" id="tabs" role="group" aria-label="Vista">
+      <button type="button" id="tab-book" aria-pressed="true">Reservar</button>
+      <button type="button" id="tab-mine" aria-pressed="false">Mis clases</button>
+    </div>
+  </div>
+
+  <section id="view-book">
+    <h2>1. Elige cómo empezar</h2>
+    <div class="cards" id="choices"></div>
+    <div id="flow"></div>
+
+    <div id="who" class="hidden">
+      <h2>Tus datos</h2>
+      <label for="f-name">Nombre</label>
+      <input id="f-name" autocomplete="name" maxlength="60">
+      <label for="f-phone">WhatsApp o teléfono</label>
+      <input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30">
+      <label for="f-age">Edad</label>
+      <input id="f-age" type="number" inputmode="numeric" min="1" max="110">
+      <div class="hint" id="age-note">Si tienes más de 60 años, aplica un 10% de descuento.</div>
+      <label for="f-notes">Notas (lesiones, objetivos o cambios de horario)</label>
+      <textarea id="f-notes" maxlength="300"></textarea>
+      <div class="hint">Tu horario se repite igual todas las semanas. Si necesitas un cambio en alguna semana, escríbelo aquí.</div>
+      <div class="err" id="err" role="alert"></div>
+    </div>
+    <div id="done" class="done hidden"></div>
+  </section>
+
+  <section id="view-mine" class="hidden">
+    <h2>Mis clases<small>Si necesitas cambiar una clase, puedes reagendarla aquí con al menos 24 horas de anticipación. ¡Gracias por avisar a tiempo!</small></h2>
+    <div class="ok" id="mine-msg" role="status"></div>
+    <div id="mine-list"></div>
+    <h2>¿Reservaste desde otro teléfono?<small>Pega aquí el código de tu reserva para ver tus clases en este teléfono.</small></h2>
+    <div class="addcode">
+      <input id="code-input" aria-label="Código de reserva" placeholder="Código de reserva" autocomplete="off">
+      <button type="button" class="ghost" id="code-add">Agregar</button>
+    </div>
+    <div class="err" id="code-err" role="alert"></div>
+  </section>
+</main>
+
+<div class="bar hidden" id="bar">
+  <div class="bar-in">
+    <div class="bar-sum"><span id="bar-label">Tu reserva</span><b id="bar-main">Elige una opción</b></div>
+    <button type="button" class="cta" id="send" disabled>Reservar</button>
+  </div>
+</div>
+
+<script src="/common.js"></script>
+<script src="/client.js"></script>
+</body>
+</html>

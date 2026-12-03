@@ -1,0 +1,26 @@
+# Servidor propio (VPS) con HTTPS automático.  Uso:  docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?define ADMIN_PASSWORD en el archivo .env}
+      BUSINESS_TZ: ${BUSINESS_TZ:-America/Mexico_City}
+      DATA_DIR: /data
+    volumes:
+      - df76-data:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?define DOMAIN en el archivo .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+volumes:
+  df76-data:
+  caddy-data:
+  caddy-config:

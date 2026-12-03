@@ -1,0 +1,19 @@
+{
+  "name": "distrito-fitness-76",
+  "version": "1.0.0",
+  "description": "Reservas de clases para Distrito Fitness 76",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/api.test.js",
+    "backup": "node scripts/backup.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  }
+}
