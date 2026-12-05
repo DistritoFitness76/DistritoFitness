@@ -3,6 +3,9 @@
   const { $, h, money, range, dow, addDays, mondayOf, dayShort, dayLabel, hhmm, startLabel, timeLabel, api, chip, copyText } = DF;
   const TOKENS_KEY = "df76_tokens";
   const ADDRESS = "Calle Fresno 76 int 101, Santa María la Ribera";
+  const WHATSAPP = "55 7907 2953";
+  const WA_LINK = "https://wa.me/525579072953";
+  const HELP_TEXT = "Si tienes dificultad para llegar o encontrar el lugar, comunícate por WhatsApp al ";
   const POLICY = "Si necesitas reagendar hazlo con 24 hrs de anticipación para modificar tu día y horario, de lo contrario se perderá la clase.";
 
   let cfg, busy = new Set();
@@ -198,15 +201,21 @@
     lines.push(b.name + " · " + b.phone + " · " + b.age + " años", "");
     b.sessions.forEach((s) => lines.push("- " + dayShort(s.date) + ", " + timeLabel(s.time)));
     if (b.notes) lines.push("", "Notas: " + b.notes);
-    lines.push("", "Dirección: " + ADDRESS, "", "Pago: solo efectivo o transferencia.", POLICY);
+    lines.push("", "Dirección: " + ADDRESS, HELP_TEXT + WHATSAPP + ".");
+    if (b.type !== "trial") lines.push("", "Pago: solo efectivo o transferencia.");   // la clase de prueba es gratis
+    lines.push("", POLICY);
     return lines.join("\n");
   }
   function showDone(r) {
     const box = $("done"); box.replaceChildren();
     box.append(
       h("h2", {}, "Reserva registrada"),
-      h("p", {}, "Quedó apartado tu horario. Paga en efectivo o por transferencia y te contactaremos para confirmar los detalles."),
+      h("p", {}, r.booking.type === "trial"
+        ? "Quedó apartada tu clase de prueba gratis. Te contactaremos para confirmar los detalles."
+        : "Quedó apartado tu horario. Paga en efectivo o por transferencia y te contactaremos para confirmar los detalles."),
       h("div", { class: "preview", style: "margin:10px 0" }, h("b", {}, "Te esperamos en"), h("div", {}, ADDRESS)),
+      h("div", { class: "preview", style: "margin:10px 0" }, HELP_TEXT,
+        h("a", { href: WA_LINK, target: "_blank", rel: "noopener", style: "font-weight:700;color:inherit;white-space:nowrap" }, WHATSAPP), "."),
       h("pre", {}, summaryText(r.booking)),
       h("p", { class: "hint" }, "Para reagendar desde otro teléfono, guarda este código de reserva:"),
       h("div", { class: "codebox" }, r.manageToken)
