@@ -20,7 +20,8 @@ index.html client.js     client booking site
 admin.html admin.js      owner panel
 common.js style.css      shared by both pages
 backup.js            JSON export of all data (also downloadable from the admin panel)
-api.test.js          20 automated tests of the rules and API
+api.test.js, notify.test.js   29 automated tests of the rules, the API and the alerts
+notify.js            Telegram alerts (new booking, reschedule)
 Dockerfile, docker-compose.yml, Caddyfile, render.yaml, .env.example
 ```
 (All files sit in one flat folder on purpose, so the project can be uploaded to GitHub by drag-and-drop.)
@@ -60,6 +61,8 @@ Run the tests: `npm test` (should print `pass 20`).
 | `BUSINESS_TZ` | recommended | `America/Mexico_City` | Time zone of the studio. Decides what "today" is and when "24 hours before the class" is. Use an IANA name. |
 | `TURSO_DATABASE_URL` | for Turso | — | `libsql://…` address of your Turso database. When set, data goes to Turso and `DATA_DIR` is ignored. |
 | `TURSO_AUTH_TOKEN` | for Turso | — | Access token for that database. |
+| `TELEGRAM_BOT_TOKEN` | for alerts | — | Token of the Telegram bot that notifies the owner (see "Alerts"). |
+| `TELEGRAM_CHAT_ID` | for alerts | — | Chat id(s) that receive the alerts, comma separated. |
 | `DATA_DIR` | for local file | `./data` | Folder where `reservas.sqlite` is stored. Must be a persistent disk on a server. |
 | `PORT` | no | `3000` | Port to listen on (most platforms set this for you). |
 | `TRUST_PROXY` | no | `1` | Number of proxies in front of the app (Render, Caddy, Nginx all count as 1). Set `0` only if the app is exposed directly. Needed so rate limiting sees real client IPs. |
@@ -102,6 +105,20 @@ Any small Linux VPS (1 vCPU / 1 GB RAM is plenty) with Docker installed.
 ### Option C — Plain Node on a VPS (no Docker)
 
 Install Node 22, copy the folder, `npm ci --omit=dev --ignore-scripts`, create a `systemd` service that runs `node server.js` with the environment variables above, and put Nginx or Caddy in front for HTTPS (proxy to `127.0.0.1:3000`).
+
+---
+
+## 4b. Alerts (Telegram)
+
+The owner gets a push notification on the phone when someone **books** and when a client **reschedules**. Free, instant, no domain needed.
+
+1. In Telegram open **@BotFather**, send `/newbot`, choose a name and a username ending in `bot`, and copy the **token**.
+2. Open your new bot's chat and send it any message (a bot cannot write first).
+3. In a browser open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the number after `"chat":{"id":`. For a group, add the bot to the group, send a message there and use the (negative) group id.
+4. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (several ids separated by commas) and redeploy.
+5. Open `/admin` and press **Enviar prueba**. The panel also shows whether alerts are active.
+
+Design notes: the alert is fire‑and‑forget (a Telegram outage or timeout never delays or breaks a booking; failures are logged), it retries once on transient errors, and it is capped at 40 alerts per hour to blunt spam. The message contains name, age, phone, plan, price and dates, but **not** the free‑text notes (they may contain health information); it only says that notes exist. `api.test.js` and `notify.test.js` cover this with a fake Telegram server. The module is isolated in `notify.js` so e‑mail or WhatsApp can be added next to it.
 
 ---
 
@@ -177,7 +194,7 @@ Database tables: `bookings`, `sessions` (one row per class), `blocks`.
 
 ## 11. Known limitations / easy next steps
 
-- No email or WhatsApp notifications. Adding a notification on `POST /api/bookings` (WhatsApp Business API, email via SMTP) is the most useful next feature.
+- Alerts are Telegram only. WhatsApp's official API is paid per delivered message and needs business verification; e‑mail can be added in `notify.js`.
 - No online payments (by design: cash or transfer).
 - One trainer / one class at a time. Several trainers would need a `trainer_id` column and per‑trainer availability.
 - One shared admin password and no audit log.

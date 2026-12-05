@@ -4,6 +4,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { openDb } = require("./db");
 const R = require("./rules");
+const N = require("./notify");
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -61,6 +62,8 @@ async function createApp({ file, tursoUrl, tursoToken, adminPassword, secret, ra
     paid: !!b.paid, paidAt: b.paid_at, createdAt: b.created_at,
     sessions: sessions.map(sessionOut)
   });
+
+  const adminUrl = (req) => req.protocol + "://" + req.get("host") + "/admin";
 
   // ---------- app ----------
   const app = express();
@@ -145,7 +148,9 @@ async function createApp({ file, tursoUrl, tursoToken, adminPassword, secret, ra
       throw e;
     }
     const row = await q.byId(id);
-    res.status(201).json({ ok: true, manageToken: token, booking: bookingOut(row, await q.sessionsOf(id)) });
+    const out = bookingOut(row, await q.sessionsOf(id));
+    res.status(201).json({ ok: true, manageToken: token, booking: out });
+    N.notify(N.bookingMessage(out, adminUrl(req)));          // aviso al dueño (no espera y nunca falla)
   });
 
   // ---- reagendar: reglas ----
@@ -203,8 +208,10 @@ async function createApp({ file, tursoUrl, tursoToken, adminPassword, secret, ra
     if (!booking) throw new HttpError(404, "No encontramos esa reserva.");
     const session = await q.sessionById(Number(sessionId));
     if (!session || session.booking_id !== booking.id) throw new HttpError(404, "No encontramos esa clase.");
+    const before = { date: session.date, time: session.time };
     await doReschedule(booking, session, date, time, false);
     res.json({ ok: true });
+    N.notify(N.rescheduleMessage({ name: booking.name, planName: booking.plan_name }, before, date, time, adminUrl(req)));
   });
 
   // ---------- administración ----------
@@ -248,7 +255,7 @@ async function createApp({ file, tursoUrl, tursoToken, adminPassword, secret, ra
   }
   app.get("/api/admin/me", async (req, res) => {
     const admin = isAdmin(req);
-    res.json(admin ? { admin, storage: await storageInfo() } : { admin });
+    res.json(admin ? { admin, storage: await storageInfo(), alerts: { telegram: N.isConfigured() } } : { admin });
   });
 
   async function loadBookings() {
@@ -370,6 +377,11 @@ async function createApp({ file, tursoUrl, tursoToken, adminPassword, secret, ra
     };
     res.set("Content-Disposition", 'attachment; filename="reservas-' + R.nowLocal().date + '.json"');
     res.json(data);
+  });
+
+  // Botón "Enviar prueba" del panel: confirma que las alertas están bien conectadas.
+  app.post("/api/admin/test-alert", requireAdmin, async (req, res) => {
+    res.json(await N.send("✅ Prueba de alertas de Distrito Fitness 76. Si ves este mensaje, recibirás un aviso cada vez que alguien agende."));
   });
 
   // ---------- páginas ----------

@@ -12,7 +12,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     DATA_DIR=/data
 COPY --from=build /app/node_modules ./node_modules
-COPY package.json server.js db.js rules.js backup.js ./
+COPY package.json server.js db.js rules.js notify.js backup.js ./
 COPY index.html admin.html style.css common.js client.js admin.js ./
 # Se ejecuta como administrador (root) a propósito: Render monta el disco permanente con permisos de root
 # y, si la app corriera como usuario normal, no podría escribir en él y se caería al arrancar.

@@ -26,9 +26,28 @@
       where + " Desde: " + new Date(st.createdAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) +
       " · Si esta fecha cambia sola, se están borrando los datos."));
   }
+  function renderAlerts(al) {
+    const box = $("storage-note");
+    if (!al) return;
+    if (al.telegram) {
+      const out = h("span", { style: "margin-left:8px" });
+      const btn = h("button", { type: "button", class: "ghost", style: "padding:4px 10px;margin-left:8px" }, "Enviar prueba");
+      btn.addEventListener("click", async () => {
+        out.textContent = "Enviando…";
+        try {
+          const r = await call("/api/admin/test-alert", { method: "POST", body: {} });
+          out.textContent = r.ok ? "Enviada. Revisa tu Telegram ✓" : "No se pudo enviar: " + r.error;
+        } catch (e) { out.textContent = "No se pudo enviar: " + e.message; }
+      });
+      box.append(h("div", { class: "hint", style: "margin:8px 0 0" }, "🔔 Alertas por Telegram activas: te avisan cuando alguien agenda.", btn, out));
+    } else {
+      box.append(h("div", { class: "warn", style: "margin:12px 0" }, h("b", {}, "🔕 Sin alertas. "),
+        "Conecta Telegram para que te avisen cada vez que alguien agende: en Render, Environment, agrega TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID."));
+    }
+  }
   async function showPanel() {
     $("login-view").classList.add("hidden"); $("panel").classList.remove("hidden");
-    api("/api/admin/me").then((m) => renderStorage(m.storage)).catch(() => {});
+    api("/api/admin/me").then((m) => { renderStorage(m.storage); renderAlerts(m.alerts); }).catch(() => {});
     await setView(view);
   }
   async function doLogin() {
